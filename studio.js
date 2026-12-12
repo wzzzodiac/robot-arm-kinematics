@@ -11,7 +11,7 @@ function showPlan(message) {
   get('view2d').hidden = true; get('view3d').hidden = !studio || studio.failed;
   document.querySelector('.scene-caption').hidden = true;
   for (const id of ['orbitView','topView','zoomIn','zoomOut']) get(id).disabled = true;
-  get('assetState').textContent = message || 'PLAN VIEW / SAME SOLVER';
+  get('assetState').textContent = message || '2D VIEW';
   if (studio) studio.active = false;
   draw();
 }
@@ -35,7 +35,7 @@ class AxisStudio {
     this.materials = {}; this.makeTable(); this.makeDynamic();
     this.bind(); this.resize();
     this.observer = new ResizeObserver(()=>this.resize()); this.observer.observe(host);
-    this.renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();this.failed=true;showPlan('3D CONTEXT LOST / PLAN VIEW ACTIVE')});
+    this.renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();this.failed=true;showPlan('3D LOST · 2D ACTIVE')});
   }
   mat(color,metalness=0,roughness=.65) { return new THREE.MeshStandardMaterial({color,metalness,roughness}); }
   box(size,pos,mat,parent=this.scene) {
@@ -86,7 +86,7 @@ class AxisStudio {
     this.model=gltf.scene;this.nodes={};
     for(const name of modelNodes){const node=this.model.getObjectByName(name);if(!node)throw new Error(`Missing rig node: ${name}`);this.nodes[name]=node}
     this.model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});this.scene.add(this.model);
-    get('assetState').textContent='AX—03 / READY';this.sync();
+    get('assetState').textContent='';this.sync();
   }
   sync() {
     const s=state, n=this.nodes;
@@ -107,7 +107,7 @@ class AxisStudio {
     this.target.visible=!!s.target;if(s.target)this.target.position.set(s.target.x,5,-s.target.y);
     const a=this.trail.geometry.attributes.position; s.trail.forEach((p,i)=>a.setXYZ(i,p.x,5,-p.y));a.needsUpdate=true;this.trail.geometry.setDrawRange(0,s.trail.length);
     this.reach.scale.setScalar(s.link1+s.link2+(s.dof===3?s.link3:0));this.reach.computeLineDistances();
-    get('sceneHint').textContent=s.mode==='ik'?'Tap the table to target · Drag to orbit':'Drag to orbit · Scroll to zoom';
+    get('sceneHint').textContent=s.mode==='ik'?'Tap a target':'Drag to orbit';
     this.request();
   }
   resize(){if(!this.active)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);const aspect=w/h,half=Math.max(255,285/aspect)/this.zoom;this.camera.left=-half*aspect;this.camera.right=half*aspect;this.camera.top=half;this.camera.bottom=-half;this.camera.updateProjectionMatrix();this.positionCamera();this.request()}
@@ -128,6 +128,6 @@ class AxisStudio {
   dispose(){cancelAnimationFrame(this.frame);this.observer.disconnect();const geometry=new Set(),materials=new Set(),textures=new Set();this.scene.traverse(o=>{if(o.geometry)geometry.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:o.material?[o.material]:[])){materials.add(m);if(m.map)textures.add(m.map)}});geometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());this.renderer.dispose()}
 }
 get('view2d').onclick=()=>showPlan();
-get('view3d').onclick=()=>{if(!studio||studio.failed)return;host.hidden=false;get('armCanvas').hidden=true;get('view3d').hidden=true;get('view2d').hidden=false;document.querySelector('.scene-caption').hidden=false;for(const id of ['orbitView','topView','zoomIn','zoomOut'])get(id).disabled=false;get('assetState').textContent='AX—03 / READY';studio.active=true;studio.resize();studio.sync()};
-try {studio=new AxisStudio();window.axisStudio=studio;await studio.load()} catch(error){console.warn('AXIS 3D unavailable:',error.message);if(studio){studio.failed=true;studio.dispose()}showPlan('3D UNAVAILABLE / PLAN VIEW ACTIVE')}
+get('view3d').onclick=()=>{if(!studio||studio.failed)return;host.hidden=false;get('armCanvas').hidden=true;get('view3d').hidden=true;get('view2d').hidden=false;document.querySelector('.scene-caption').hidden=false;for(const id of ['orbitView','topView','zoomIn','zoomOut'])get(id).disabled=false;get('assetState').textContent='';studio.active=true;studio.resize();studio.sync()};
+try {studio=new AxisStudio();window.axisStudio=studio;await studio.load()} catch(error){console.warn('AXIS 3D unavailable:',error.message);if(studio){studio.failed=true;studio.dispose()}showPlan('3D UNAVAILABLE · 2D ACTIVE')}
 window.addEventListener('pagehide',e=>{if(!e.persisted)studio?.dispose()});
